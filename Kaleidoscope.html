@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Kaleidoskop" />
+  <title>Namens-Kaleidoskop (Spiegelprinzip)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts für konsistente Darstellung auf iOS, Android & Desktop -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,700&family=Courier+Prime:wght@400;700&family=Inter:wght@400;500;600;700&family=Nunito:wght@300;400;700&family=Varela+Round&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    :root {
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-ui);
+      background-color: #f3f4f6;
+      color: #111827;
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+    }
+
+    /* Touch-optimierte Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 36px;
+      background: transparent;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 26px;
+      width: 26px;
+      border-radius: 50%;
+      background: #111827;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      margin-top: -10px;
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]:active::-webkit-slider-thumb {
+      transform: scale(1.12);
+      background: #2563eb;
+    }
+
+    input[type="range"]::-moz-range-track {
+      width: 100%;
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      height: 26px;
+      width: 26px;
+      border-radius: 50%;
+      background: #111827;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Pill-Buttons für Auswahlen */
+    .pill-btn {
+      min-height: 40px;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Sonderzeichen-Buttons */
+    .symbol-btn {
+      min-height: 44px;
+      transition: transform 0.08s ease, background-color 0.12s ease;
+      user-select: none;
+    }
+
+    .symbol-btn:active {
+      transform: scale(0.92);
+      background-color: #dbeafe;
+    }
+
+    /* Toast-Nachricht */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 16px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+
+    .toast-visible {
+      animation: fadeSlideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-100 text-gray-900 pb-10">
+  <!-- Hauptcontainer: max. 520px zentriert auf Desktop, 100% auf Smartphone -->
+  <div class="w-full max-w-[520px] mx-auto px-3 pt-3 sm:pt-5 space-y-3">
+    <!-- Kopfzeile -->
+    <header class="flex items-center justify-between px-1">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-gray-900">
+          Namens-Kaleidoskop
+        </h1>
+        <p class="text-xs text-gray-500">Spiegelprinzip · CMYK-Farbmischung</p>
+      </div>
+      <!-- Optionaler Button für Smartphone-Schüttelsensor -->
+      <button
+        id="sensorBtn"
+        type="button"
+        title="Schüttelsensor aktivieren"
+        class="min-h-[40px] px-3 py-1.5 rounded-xl bg-white border border-gray-200 shadow-sm text-xs font-semibold text-gray-700 hover:bg-gray-50 active:scale-95 flex items-center gap-1.5"
+      >
+        <span aria-hidden="true">📳</span>
+        <span id="sensorBtnText">Schüttelsensor</span>
+      </button>
+    </header>
+
+    <!-- 1. Live-Vorschau (Quadratisches HiDPI-Canvas direkt sichtbar oben) -->
+    <section
+      class="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-3 flex flex-col items-center"
+      aria-label="Kaleidoskop Vorschau"
+    >
+      <div
+        id="canvasWrapper"
+        class="w-full max-w-[390px] aspect-square rounded-xl overflow-hidden border border-gray-200 shadow-inner bg-white flex items-center justify-center"
+      >
+        <canvas id="kaleidoskopCanvas" class="w-full h-full block"></canvas>
+      </div>
+
+      <!-- Schnell-Aktionsleiste direkt unter der Vorschau -->
+      <div class="w-full grid grid-cols-2 gap-2 mt-3">
+        <button
+          id="shakeBtn"
+          type="button"
+          class="min-h-[46px] px-3 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-950 font-bold text-sm shadow-sm border border-sky-200 transition flex items-center justify-center gap-1.5"
+        >
+          <span>✨ Bewegung (Schütteln)</span>
+        </button>
+        <button
+          id="resetBtn"
+          type="button"
+          class="min-h-[46px] px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-800 font-semibold text-sm border border-gray-200 transition flex items-center justify-center gap-1.5"
+        >
+          <span>↺ Zurücksetzen</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Sonderzeichen-Palette (immer griffbereit für aktives Eingabefeld) -->
+    <section
+      class="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-3"
+      aria-label="Sonderzeichen-Palette"
+    >
+      <div class="flex items-center justify-between mb-2">
+        <h2 id="symbolTargetLabel" class="text-xs font-bold uppercase tracking-wider text-gray-700">
+          Sonderzeichen-Palette (Ziel: Name 1)
+        </h2>
+        <span class="text-[11px] text-gray-400">Tippen zum Einfügen</span>
+      </div>
+      <div id="symbolGrid" class="grid grid-cols-5 sm:grid-cols-8 gap-1.5"></div>
+    </section>
+
+    <!-- 3. Bereich Name 1 -->
+    <section
+      class="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-3.5 space-y-3"
+      aria-label="Einstellungen Name 1"
+    >
+      <div class="flex items-center justify-between">
+        <label for="name1Input" class="text-sm font-bold text-gray-900">Name 1</label>
+        <span
+          id="activeBadge1"
+          class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800"
+        >
+          Aktives Feld
+        </span>
+      </div>
+
+      <input
+        id="name1Input"
+        type="text"
+        placeholder="Name 1 eingeben…"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        class="w-full min-h-[46px] px-3.5 py-2.5 text-base rounded-xl border border-gray-300 bg-gray-50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+      />
+
+      <!-- Schriftart Name 1 -->
+      <div>
+        <span class="block text-xs font-semibold text-gray-600 mb-1.5">Schriftart</span>
+        <div id="font1Group" class="grid grid-cols-3 gap-1.5"></div>
+      </div>
+
+      <!-- Schriftdicke Name 1 -->
+      <div>
+        <span class="block text-xs font-semibold text-gray-600 mb-1.5">Schriftdicke</span>
+        <div id="weight1Group" class="grid grid-cols-3 gap-1.5"></div>
+      </div>
+
+      <!-- Farbwahl Name 1 -->
+      <div>
+        <span class="block text-xs font-semibold text-gray-600 mb-1.5">Farbwahl (CMYK)</span>
+        <div id="color1Group" class="grid grid-cols-4 gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- 4. Bereich Name 2 -->
+    <section
+      class="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-3.5 space-y-3"
+      aria-label="Einstellungen Name 2"
+    >
+      <div class="flex items-center justify-between">
+        <label for="name2Input" class="text-sm font-bold text-gray-900">Name 2</label>
+        <span
+          id="activeBadge2"
+          class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800"
+        >
+          Aktives Feld
+        </span>
+      </div>
+
+      <input
+        id="name2Input"
+        type="text"
+        placeholder="Name 2 eingeben…"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        class="w-full min-h-[46px] px-3.5 py-2.5 text-base rounded-xl border border-gray-300 bg-gray-50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+      />
+
+      <!-- Schriftart Name 2 -->
+      <div>
+        <span class="block text-xs font-semibold text-gray-600 mb-1.5">Schriftart</span>
+        <div id="font2Group" class="grid grid-cols-3 gap-1.5"></div>
+      </div>
+
+      <!-- Schriftdicke Name 2 -->
+      <div>
+        <span class="block text-xs font-semibold text-gray-600 mb-1.5">Schriftdicke</span>
+        <div id="weight2Group" class="grid grid-cols-3 gap-1.5"></div>
+      </div>
+
+      <!-- Farbwahl Name 2 -->
+      <div>
+        <span class="block text-xs font-semibold text-gray-600 mb-1.5">Farbwahl (CMYK)</span>
+        <div id="color2Group" class="grid grid-cols-4 gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- 5. Kaleidoskop-Steuerung (5 Regler + Farbmischung) -->
+    <section
+      class="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-3.5 space-y-3.5"
+      aria-label="Kaleidoskop-Steuerung"
+    >
+      <h2 class="text-sm font-bold text-gray-900">Kaleidoskop-Steuerung</h2>
+
+      <!-- Regler 1: Kreissegmente -->
+      <div>
+        <div class="flex justify-between items-center text-xs mb-0.5">
+          <label for="segmenteSlider" class="font-semibold text-gray-700">Kreissegmente</label>
+          <span id="segmenteLabel" class="font-bold text-gray-900">6 Segmente (60°)</span>
+        </div>
+        <input id="segmenteSlider" type="range" min="2" max="8" step="1" value="6" />
+      </div>
+
+      <!-- Regler 2: Durchmischung -->
+      <div>
+        <div class="flex justify-between items-center text-xs mb-0.5">
+          <label for="durchmischungSlider" class="font-semibold text-gray-700">Durchmischung</label>
+          <span id="durchmischungLabel" class="font-medium text-gray-800">0 % (Geordnet)</span>
+        </div>
+        <input id="durchmischungSlider" type="range" min="0" max="100" step="1" value="0" />
+      </div>
+
+      <!-- Regler 3: Grösse Name 1 -->
+      <div>
+        <div class="flex justify-between items-center text-xs mb-0.5">
+          <label for="groesse1Slider" class="font-semibold text-gray-700">Grösse Name 1</label>
+          <span id="groesse1Label" class="font-medium text-gray-800">26 pt</span>
+        </div>
+        <input id="groesse1Slider" type="range" min="10" max="52" step="1" value="26" />
+      </div>
+
+      <!-- Regler 4: Grösse Name 2 -->
+      <div>
+        <div class="flex justify-between items-center text-xs mb-0.5">
+          <label for="groesse2Slider" class="font-semibold text-gray-700">Grösse Name 2</label>
+          <span id="groesse2Label" class="font-medium text-gray-800">24 pt</span>
+        </div>
+        <input id="groesse2Slider" type="range" min="10" max="52" step="1" value="24" />
+      </div>
+
+      <!-- Regler 5: Hintergrund -->
+      <div>
+        <div class="flex justify-between items-center text-xs mb-0.5">
+          <label for="hintergrundSlider" class="font-semibold text-gray-700">Hintergrund</label>
+          <span id="hintergrundLabel" class="font-medium text-gray-800">0 % (Weiss)</span>
+        </div>
+        <input id="hintergrundSlider" type="range" min="0" max="100" step="1" value="0" />
+      </div>
+
+      <!-- Farbmischung (Blend Mode) -->
+      <div class="pt-1">
+        <span class="block text-xs font-semibold text-gray-700 mb-1.5">Farbmischung</span>
+        <div id="blendModeGroup" class="grid grid-cols-1 sm:grid-cols-3 gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- 6. Export / Speichern als JPG -->
+    <section
+      class="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-3.5 space-y-3"
+      aria-label="JPG Export"
+    >
+      <label class="flex items-center gap-3 min-h-[44px] cursor-pointer select-none">
+        <input
+          id="hideGuidesJpgCheckbox"
+          type="checkbox"
+          class="w-5 h-5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+        />
+        <span class="text-sm text-gray-800 font-medium">Hilfslinien im JPG ausblenden</span>
+      </label>
+
+      <button
+        id="saveJpgBtn"
+        type="button"
+        class="w-full min-h-[50px] px-4 py-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 active:bg-emerald-300 text-emerald-950 font-bold text-base shadow-sm border border-emerald-300 transition flex items-center justify-center gap-2"
+      >
+        <span>💾 Als JPG speichern (HD)</span>
+      </button>
+    </section>
+  </div>
+
+  <!-- Toast-Benachrichtigung (ersetzt alert() vollständig) -->
+  <div
+    id="toastMessage"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] px-4 py-3 rounded-xl bg-gray-900 text-white text-sm font-medium shadow-lg text-center"
+  ></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. KONSTANTEN & KONFIGURATION (identisch zum Python-Original)
+      // =========================================================================
+      const FARBEN = {
+        Cian: "#00FFFF",
+        Magenta: "#FF00FF",
+        Yellow: "#FFFF00",
+        Key: "#1A1A1A",
+      };
+
+      const SCHRIFTARTEN = ["Arial Rounded", "American Typewriter", "Bodoni"];
+      const SCHRIFTDICKEN = ["Thin", "Regular", "Bold"];
+
+      const SONDERZEICHEN = [
+        "★", "☆", "✦", "✧", "♥",
+        "♡", "♦", "♣", "♠", "✿",
+        "❄", "●", "▲", "&", "*",
+      ];
+
+      const BLEND_MODI = [
+        { value: "multiply", label: "Multiplizieren (Multiply)" },
+        { value: "screen", label: "Negativ multiplizieren (Screen)" },
+        { value: "source-over", label: "Normal" },
+      ];
+
+      // Webfont-Mapping für konsistente Rendering-Ergebnisse auf iOS, Android & Desktop
+      const FONT_STACKS = {
+        "Arial Rounded": "'Nunito', 'Varela Round', 'Arial Rounded MT Bold', sans-serif",
+        "American Typewriter": "'Courier Prime', 'American Typewriter', monospace",
+        "Bodoni": "'Bodoni Moda', 'Bodoni 72', 'Didot', serif",
+      };
+
+      // =========================================================================
+      // 2. ZUSTAND DER ANWENDUNG (STATE)
+      // =========================================================================
+      const state = {
+        name1: "",
+        font1: "Arial Rounded",
+        dicke1: "Bold",
+        farbe1: "Cian",
+
+        name2: "",
+        font2: "Bodoni",
+        dicke2: "Regular",
+        farbe2: "Magenta",
+
+        aktivesFeld: "name1", // "name1" oder "name2"
+
+        segmente: 6,
+        durchmischung: 0,
+        groesse1: 26,
+        groesse2: 24,
+        hintergrund: 0,
+        blendModus: "multiply",
+        hilfslinienJpgAusblenden: false,
+
+        // Zufällige Zielwerte pro Zeichen: { radialNorm, winkelNorm, zielDrehung }
+        perlenName1: [],
+        perlenName2: [],
+
+        // Schüttelsensor-Status
+        sensorAktiv: false,
+      };
+
+      // =========================================================================
+      // 3. DOM-REFERENZEN
+      // =========================================================================
+      const canvas = document.getElementById("kaleidoskopCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const name1Input = document.getElementById("name1Input");
+      const name2Input = document.getElementById("name2Input");
+      const symbolTargetLabel = document.getElementById("symbolTargetLabel");
+      const activeBadge1 = document.getElementById("activeBadge1");
+      const activeBadge2 = document.getElementById("activeBadge2");
+
+      const segmenteSlider = document.getElementById("segmenteSlider");
+      const segmenteLabel = document.getElementById("segmenteLabel");
+      const durchmischungSlider = document.getElementById("durchmischungSlider");
+      const durchmischungLabel = document.getElementById("durchmischungLabel");
+      const groesse1Slider = document.getElementById("groesse1Slider");
+      const groesse1Label = document.getElementById("groesse1Label");
+      const groesse2Slider = document.getElementById("groesse2Slider");
+      const groesse2Label = document.getElementById("groesse2Label");
+      const hintergrundSlider = document.getElementById("hintergrundSlider");
+      const hintergrundLabel = document.getElementById("hintergrundLabel");
+
+      const hideGuidesJpgCheckbox = document.getElementById("hideGuidesJpgCheckbox");
+      const toastEl = document.getElementById("toastMessage");
+      let toastTimeout = null;
+
+      // =========================================================================
+      // 4. HILFSFUNKTIONEN (TOAST, ZUFALLSPERLEN, SCHRIFT-DEFINITION)
+      // =========================================================================
+      function zeigeHinweis(nachricht, dauerMs = 2800) {
+        if (toastTimeout) {
+          clearTimeout(toastTimeout);
+        }
+        toastEl.textContent = nachricht;
+        toastEl.classList.remove("hidden", "toast-visible");
+        // Reflow erzwingen für erneute Animation
+        void toastEl.offsetWidth;
+        toastEl.classList.add("toast-visible");
+
+        toastTimeout = setTimeout(() => {
+          toastEl.classList.add("hidden");
+          toastEl.classList.remove("toast-visible");
+        }, dauerMs);
+      }
+
+      function neueZufallsperle() {
+        return {
+          radialNorm: 0.18 + Math.random() * (0.88 - 0.18),
+          winkelNorm: -0.75 + Math.random() * 1.5,
+          zielDrehung: -180.0 + Math.random() * 360.0,
+        };
+      }
+
+      // Korrekte Zerlegung in Unicode-Zeichen (inkl. Emojis/Sonderzeichen)
+      function zeichenListe(text) {
+        return Array.from(text);
+      }
+
+      function perlenlisteSynchronisieren(text, perlen) {
+        const chars = zeichenListe(text);
+        const ergebnis = perlen.slice(0, chars.length);
+        while (ergebnis.length < chars.length) {
+          ergebnis.push(neueZufallsperle());
+        }
+        return ergebnis;
+      }
+
+      function aktuellerHintergrundGrauwert() {
+        const dunkelheit = state.hintergrund / 100.0;
+        return Math.round(255 * (1.0 - dunkelheit));
+      }
+
+      function aktuellerHintergrundHex() {
+        const w = aktuellerHintergrundGrauwert();
+        const hex = w.toString(16).padStart(2, "0");
+        return `#${hex}${hex}${hex}`;
+      }
+
+      /**
+       * Erzeugt den Canvas-Font-String sowie Parameter für optische Strichstärken-Anpassung,
+       * falls eine Schriftart keinen echten Light/Thin-Schnitt besitzt (wie American Typewriter / Bodoni).
+       */
+      function holeFontKonfiguration(schriftart, schriftdicke, groessePx) {
+        const px = Math.max(8, Math.round(groessePx));
+        const stack = FONT_STACKS[schriftart] || "sans-serif";
+        let cssWeight = 400;
+        let optischerModus = "none"; // "none" | "thin" | "bold"
+
+        if (schriftart === "Arial Rounded") {
+          if (schriftdicke === "Thin") {
+            cssWeight = 300;
+          } else if (schriftdicke === "Bold") {
+            cssWeight = 700;
+          } else {
+            cssWeight = 400;
+          }
+        } else if (schriftart === "American Typewriter") {
+          if (schriftdicke === "Thin") {
+            cssWeight = 400;
+            optischerModus = "thin";
+          } else if (schriftdicke === "Bold") {
+            cssWeight = 700;
+          } else {
+            cssWeight = 400;
+          }
+        } else if (schriftart === "Bodoni") {
+          if (schriftdicke === "Thin") {
+            cssWeight = 400;
+            optischerModus = "thin";
+          } else if (schriftdicke === "Bold") {
+            cssWeight = 700;
+          } else {
+            cssWeight = 500;
+          }
+        }
+
+        return {
+          fontString: `${cssWeight} ${px}px ${stack}`,
+          px,
+          optischerModus,
+        };
+      }
+
+      // =========================================================================
+      // 5. UI-AUFBAU & EVENT-BINDINGS
+      // =========================================================================
+      function baueAuswahlButtons() {
+        // Sonderzeichen-Palette
+        const symbolGrid = document.getElementById("symbolGrid");
+        SONDERZEICHEN.forEach((symbol) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = symbol;
+          btn.className =
+            "symbol-btn rounded-xl bg-gray-50 hover:bg-blue-50 border border-gray-200 text-lg font-medium text-gray-800 flex items-center justify-center shadow-2xs";
+          btn.setAttribute("aria-label", `Sonderzeichen ${symbol} einfügen`);
+          btn.addEventListener("click", () => sonderzeichenEinfuegen(symbol));
+          symbolGrid.appendChild(btn);
+        });
+
+        // Schriftart-Pills für Name 1 & Name 2
+        erzeugePillGruppe("font1Group", SCHRIFTARTEN, state.font1, (val) => {
+          state.font1 = val;
+          vorschauAktualisieren();
+        }, (val) => {
+          if (val === "Arial Rounded") return "Arial Round.";
+          if (val === "American Typewriter") return "Typewriter";
+          return val;
+        });
+
+        erzeugePillGruppe("font2Group", SCHRIFTARTEN, state.font2, (val) => {
+          state.font2 = val;
+          vorschauAktualisieren();
+        }, (val) => {
+          if (val === "Arial Rounded") return "Arial Round.";
+          if (val === "American Typewriter") return "Typewriter";
+          return val;
+        });
+
+        // Schriftdicke-Pills für Name 1 & Name 2
+        erzeugePillGruppe("weight1Group", SCHRIFTDICKEN, state.dicke1, (val) => {
+          state.dicke1 = val;
+          vorschauAktualisieren();
+        });
+
+        erzeugePillGruppe("weight2Group", SCHRIFTDICKEN, state.dicke2, (val) => {
+          state.dicke2 = val;
+          vorschauAktualisieren();
+        });
+
+        // CMYK-Farbpills für Name 1 & Name 2
+        erzeugeFarbGruppe("color1Group", state.farbe1, (val) => {
+          state.farbe1 = val;
+          vorschauAktualisieren();
+        });
+
+        erzeugeFarbGruppe("color2Group", state.farbe2, (val) => {
+          state.farbe2 = val;
+          vorschauAktualisieren();
+        });
+
+        // Farbmischung (Blend Mode)
+        const blendGroup = document.getElementById("blendModeGroup");
+        BLEND_MODI.forEach((modus) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.dataset.value = modus.value;
+          btn.textContent = modus.label;
+          btn.className =
+            "pill-btn px-2.5 py-2 rounded-xl border text-xs font-semibold text-center leading-tight";
+          btn.addEventListener("click", () => {
+            state.blendModus = modus.value;
+            aktualisierePillStyles(blendGroup, modus.value);
+            vorschauAktualisieren();
+          });
+          blendGroup.appendChild(btn);
+        });
+        aktualisierePillStyles(blendGroup, state.blendModus);
+      }
+
+      function erzeugePillGruppe(containerId, werte, standardWert, onChange, labelFormatter = null) {
+        const container = document.getElementById(containerId);
+        werte.forEach((wert) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.dataset.value = wert;
+          btn.textContent = labelFormatter ? labelFormatter(wert) : wert;
+          btn.className =
+            "pill-btn px-2 py-2 rounded-xl border text-xs font-semibold text-center truncate";
+          btn.addEventListener("click", () => {
+            aktualisierePillStyles(container, wert);
+            onChange(wert);
+          });
+          container.appendChild(btn);
+        });
+        aktualisierePillStyles(container, standardWert);
+      }
+
+      function erzeugeFarbGruppe(containerId, standardWert, onChange) {
+        const container = document.getElementById(containerId);
+        Object.entries(FARBEN).forEach(([name, hex]) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.dataset.value = name;
+          btn.className =
+            "pill-btn px-2 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5";
+
+          const dot = document.createElement("span");
+          dot.className = "w-3.5 h-3.5 rounded-full shrink-0 border border-black/20";
+          dot.style.backgroundColor = hex;
+
+          const lbl = document.createElement("span");
+          lbl.textContent = name;
+
+          btn.appendChild(dot);
+          btn.appendChild(lbl);
+
+          btn.addEventListener("click", () => {
+            aktualisierePillStyles(container, name);
+            onChange(name);
+          });
+          container.appendChild(btn);
+        });
+        aktualisierePillStyles(container, standardWert);
+      }
+
+      function aktualisierePillStyles(container, aktiverWert) {
+        const buttons = container.querySelectorAll("button");
+        buttons.forEach((btn) => {
+          const istAktiv = btn.dataset.value === aktiverWert;
+          if (istAktiv) {
+            btn.classList.remove("bg-gray-50", "text-gray-700", "border-gray-200", "hover:bg-gray-100");
+            btn.classList.add("bg-gray-900", "text-white", "border-gray-900", "shadow-xs");
+          } else {
+            btn.classList.remove("bg-gray-900", "text-white", "border-gray-900", "shadow-xs");
+            btn.classList.add("bg-gray-50", "text-gray-700", "border-gray-200", "hover:bg-gray-100");
+          }
+        });
+      }
+
+      function aktivesFeldSetzen(feldName) {
+        state.aktivesFeld = feldName;
+        if (feldName === "name1") {
+          symbolTargetLabel.textContent = "Sonderzeichen-Palette (Ziel: Name 1)";
+          activeBadge1.classList.remove("hidden");
+          activeBadge2.classList.add("hidden");
+        } else {
+          symbolTargetLabel.textContent = "Sonderzeichen-Palette (Ziel: Name 2)";
+          activeBadge2.classList.remove("hidden");
+          activeBadge1.classList.add("hidden");
+        }
+      }
+
+      function sonderzeichenEinfuegen(symbol) {
+        const inputEl = state.aktivesFeld === "name1" ? name1Input : name2Input;
+        const start = inputEl.selectionStart ?? inputEl.value.length;
+        const end = inputEl.selectionEnd ?? inputEl.value.length;
+
+        const vorher = inputEl.value.slice(0, start);
+        const nachher = inputEl.value.slice(end);
+        inputEl.value = vorher + symbol + nachher;
+
+        const neueCursorPos = start + symbol.length;
+        inputEl.focus();
+        try {
+          inputEl.setSelectionRange(neueCursorPos, neueCursorPos);
+        } catch (_) {
+          // Fallback auf älteren mobilen Browsern
+        }
+
+        textGeaendert();
+      }
+
+      function textGeaendert() {
+        state.name1 = name1Input.value.trim();
+        state.name2 = name2Input.value.trim();
+
+        state.perlenName1 = perlenlisteSynchronisieren(state.name1, state.perlenName1);
+        state.perlenName2 = perlenlisteSynchronisieren(state.name2, state.perlenName2);
+
+        vorschauAktualisieren();
+      }
+
+      function durchmischungLabelAktualisieren() {
+        const d = state.durchmischung;
+        let status = "";
+        if (d === 0) {
+          status = "Geordnet";
+        } else if (d < 35) {
+          status = "Leicht verschoben";
+        } else if (d < 75) {
+          status = "Stark gemischt";
+        } else if (d < 100) {
+          status = "Fast zufällig";
+        } else {
+          status = "Zufällig geschüttelt";
+        }
+        durchmischungLabel.textContent = `${d} % (${status})`;
+      }
+
+      function hintergrundLabelAktualisieren() {
+        const h = state.hintergrund;
+        let status = "";
+        if (h === 0) {
+          status = "Weiss";
+        } else if (h < 45) {
+          status = "Hellgrau";
+        } else if (h <= 55) {
+          status = "Mittelgrau";
+        } else if (h < 100) {
+          status = "Dunkelgrau";
+        } else {
+          status = "Schwarz";
+        }
+        hintergrundLabel.textContent = `${h} % (${status})`;
+      }
+
+      function reglerGeaendert() {
+        state.segmente = parseInt(segmenteSlider.value, 10);
+        const winkel = 360 / state.segmente;
+        const winkelTxt = Number.isInteger(winkel) ? `${winkel}°` : `${winkel.toFixed(1)}°`;
+        segmenteLabel.textContent = `${state.segmente} Segmente (${winkelTxt})`;
+
+        state.durchmischung = parseInt(durchmischungSlider.value, 10);
+        durchmischungLabelAktualisieren();
+
+        state.groesse1 = parseInt(groesse1Slider.value, 10);
+        groesse1Label.textContent = `${state.groesse1} pt`;
+
+        state.groesse2 = parseInt(groesse2Slider.value, 10);
+        groesse2Label.textContent = `${state.groesse2} pt`;
+
+        state.hintergrund = parseInt(hintergrundSlider.value, 10);
+        hintergrundLabelAktualisieren();
+
+        vorschauAktualisieren();
+      }
+
+      // =========================================================================
+      // 6. AKTIONEN (SCHÜTTELN, ZURÜCKSETZEN, JPG-EXPORT)
+      // =========================================================================
+      function bewegungAusloesen() {
+        const n1 = name1Input.value.trim();
+        const n2 = name2Input.value.trim();
+
+        if (!n1 && !n2) {
+          zeigeHinweis("Bitte gib zuerst mindestens einen Namen ein.");
+          return;
+        }
+
+        state.name1 = n1;
+        state.name2 = n2;
+        state.perlenName1 = zeichenListe(n1).map(() => neueZufallsperle());
+        state.perlenName2 = zeichenListe(n2).map(() => neueZufallsperle());
+
+        if (state.durchmischung === 0) {
+          state.durchmischung = 100;
+          durchmischungSlider.value = "100";
+          durchmischungLabelAktualisieren();
+        }
+
+        vorschauAktualisieren();
+      }
+
+      function anordnungZuruecksetzen() {
+        state.durchmischung = 0;
+        durchmischungSlider.value = "0";
+        durchmischungLabelAktualisieren();
+        vorschauAktualisieren();
+      }
+
+      function alsJpgSpeichern() {
+        const n1 = name1Input.value.trim();
+        const n2 = name2Input.value.trim();
+
+        if (!n1 && !n2) {
+          zeigeHinweis("Bitte gib zuerst mindestens einen Namen ein.");
+          return;
+        }
+
+        try {
+          // Hochauflösendes Export-Canvas (1080 x 1080 px)
+          const exportGroesse = 1080;
+          const exportCanvas = document.createElement("canvas");
+          exportCanvas.width = exportGroesse;
+          exportCanvas.height = exportGroesse;
+          const exportCtx = exportCanvas.getContext("2d");
+
+          const mitHilfslinien = !state.hilfslinienJpgAusblenden;
+          rendereKaleidoskopAufCanvas(exportCtx, exportGroesse, mitHilfslinien);
+
+          exportCanvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                zeigeHinweis("Fehler beim Erzeugen der JPG-Datei.");
+                return;
+              }
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = "kaleidoskop_spiegelung.jpg";
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              setTimeout(() => URL.revokeObjectURL(url), 4000);
+              zeigeHinweis("JPG wurde heruntergeladen: kaleidoskop_spiegelung.jpg");
+            },
+            "image/jpeg",
+            0.95
+          );
+        } catch (err) {
+          zeigeHinweis("Speichern fehlgeschlagen: " + (err?.message || err));
+        }
+      }
+
+      // =========================================================================
+      // 7. KALEIDOSKOP- & SPIEGEL-MATHEMATIK (HTML5 CANVAS)
+      // =========================================================================
+      function erzeugeOffscreenCanvas(size) {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        return c;
+      }
+
+      /**
+       * Erzeugt die Quell-Ebene für einen Namen innerhalb des oberen Kreissegments (Wedge)
+       * in reiner Volltonfarbe (ohne Schwarzkanten) und clippt sie exakt auf den Kreissektor.
+       */
+      function erzeugeQuellEbeneFuerName({
+        groessePx,
+        mittePx,
+        radiusPx,
+        text,
+        schriftart,
+        schriftdicke,
+        wunschPt,
+        farbeHex,
+        basisRadialAnteil,
+        segmentWinkel,
+        perlenDaten,
+        mischFaktor,
+        skalierung,
+      }) {
+        const layer = erzeugeOffscreenCanvas(groessePx);
+        const lctx = layer.getContext("2d");
+        const chars = zeichenListe(text);
+        if (chars.length === 0) {
+          return layer;
+        }
+
+        const halbwinkelGrad = segmentWinkel / 2.0;
+        const halbwinkelRad = (Math.min(halbwinkelGrad, 75.0) * Math.PI) / 180.0;
+        const rBasis = radiusPx * basisRadialAnteil;
+
+        const maxBreite = Math.max(24.0, 2.0 * rBasis * Math.tan(halbwinkelRad) * 0.84);
+        const maxHoehe = Math.max(16.0, radiusPx * 0.24);
+        const basisPx = Math.round(wunschPt * 1.33 * skalierung);
+
+        // 1. Wortbreite und maximale Höhe im geordneten Zustand messen
+        const testConf = holeFontKonfiguration(schriftart, schriftdicke, basisPx);
+        lctx.font = testConf.fontString;
+
+        let wortWSumme = 0.0;
+        let wortHMax = 1.0;
+
+        for (const ch of chars) {
+          const m = lctx.measureText(ch);
+          const adv = m.width;
+          const ascent = m.actualBoundingBoxAscent ?? basisPx * 0.72;
+          const descent = m.actualBoundingBoxDescent ?? basisPx * 0.2;
+          wortWSumme += adv;
+          wortHMax = Math.max(wortHMax, ascent + descent);
+        }
+
+        const wortW = Math.max(1.0, wortWSumme);
+        const skalierOrd = Math.min(1.0, maxBreite / wortW, maxHoehe / wortHMax);
+        const ordPx = Math.max(8, Math.floor(basisPx * skalierOrd));
+
+        const maxEinzelPx = Math.floor(radiusPx * 0.34);
+        const randPx = Math.max(8, Math.min(basisPx, maxEinzelPx));
+        const effektPx = Math.max(8, Math.floor(ordPx + mischFaktor * (randPx - ordPx)));
+
+        // 2. Exakte Advance-Breiten im geordneten Zustand ermitteln
+        const ordConf = holeFontKonfiguration(schriftart, schriftdicke, ordPx);
+        lctx.font = ordConf.fontString;
+        const advancesOrd = chars.map((ch) => lctx.measureText(ch).width);
+        const gesamtAdvance = advancesOrd.reduce((acc, w) => acc + w, 0);
+
+        let cursorX = mittePx - gesamtAdvance / 2.0;
+        const ordYZentrum = mittePx - rBasis;
+
+        // 3. Striktes Clipping auf das obere Kreissegment (Wedge um 270° / -90°)
+        const pilStartRad = ((270.0 - halbwinkelGrad) * Math.PI) / 180.0;
+        const pilEndRad = ((270.0 + halbwinkelGrad) * Math.PI) / 180.0;
+
+        lctx.save();
+        lctx.beginPath();
+        lctx.moveTo(mittePx, mittePx);
+        lctx.arc(mittePx, mittePx, radiusPx, pilStartRad, pilEndRad, false);
+        lctx.closePath();
+        lctx.clip();
+
+        // 4. Jedes Zeichen an interpolierter Position & Drehung rendern
+        const effektConf = holeFontKonfiguration(schriftart, schriftdicke, effektPx);
+        lctx.font = effektConf.fontString;
+        lctx.textAlign = "center";
+        lctx.textBaseline = "middle";
+        lctx.fillStyle = farbeHex;
+
+        for (let idx = 0; idx < chars.length; idx++) {
+          const ch = chars[idx];
+          const chAdvance = advancesOrd[idx];
+          const ordX = cursorX + chAdvance / 2.0;
+          const ordY = ordYZentrum;
+          cursorX += chAdvance;
+
+          if (ch.trim() === "") {
+            continue;
+          }
+
+          const perle = perlenDaten[idx] || neueZufallsperle();
+          const rPerle = radiusPx * perle.radialNorm;
+          const thetaRad = (perle.winkelNorm * halbwinkelGrad * Math.PI) / 180.0;
+
+          const randX = mittePx + rPerle * Math.sin(thetaRad);
+          const randY = mittePx - rPerle * Math.cos(thetaRad);
+
+          const zielMitteX = ordX + mischFaktor * (randX - ordX);
+          const zielMitteY = ordY + mischFaktor * (randY - ordY);
+          const aktuelleDrehungRad = (mischFaktor * perle.zielDrehung * Math.PI) / 180.0;
+
+          lctx.save();
+          lctx.translate(zielMitteX, zielMitteY);
+          if (Math.abs(aktuelleDrehungRad) > 0.001) {
+            lctx.rotate(aktuelleDrehungRad);
+          }
+
+          // Optische Strichverdünnung für "Thin" bei Schriften ohne echten Thin-Schnitt
+          if (effektConf.optischerModus === "thin") {
+            lctx.globalAlpha = 0.86;
+          }
+
+          lctx.fillText(ch, 0, 0);
+          lctx.restore();
+        }
+
+        lctx.restore();
+        return layer;
+      }
+
+      /**
+       * Spiegelt und rotiert ein Quell-Segment über alle N Segmente auf eine Ziel-Ebene.
+       * Gerade Segmente (k % 2 === 0): ungespiegelt.
+       * Ungerade Segmente (k % 2 === 1): horizontal gespiegelt (scale(-1, 1)).
+       */
+      function spiegeleEbeneUeberSegmente(quellCanvas, nSegmente, segmentWinkel, mittePx) {
+        const groessePx = quellCanvas.width;
+        const gesamtCanvas = erzeugeOffscreenCanvas(groessePx);
+        const gctx = gesamtCanvas.getContext("2d");
+
+        for (let k = 0; k < nSegmente; k++) {
+          const rotRad = (k * segmentWinkel * Math.PI) / 180.0;
+          gctx.save();
+          gctx.translate(mittePx, mittePx);
+          gctx.rotate(rotRad);
+          if (k % 2 === 1) {
+            gctx.scale(-1, 1);
+          }
+          gctx.drawImage(quellCanvas, -mittePx, -mittePx);
+          gctx.restore();
+        }
+
+        return gesamtCanvas;
+      }
+
+      /**
+       * Haupt-Renderpipeline für Vorschau und HD-JPG-Export.
+       */
+      function rendereKaleidoskopAufCanvas(zielCtx, groessePx, hilfslinienZeichnen = true) {
+        const skalierung = groessePx / 385.0;
+        const mittePx = groessePx / 2.0;
+        const radiusPx = mittePx - 12.0 * skalierung;
+
+        const nSegmente = state.segmente;
+        const segmentWinkel = 360.0 / nSegmente;
+        const mischFaktor = state.durchmischung / 100.0;
+
+        const farbeHex1 = FARBEN[state.farbe1];
+        const farbeHex2 = FARBEN[state.farbe2];
+
+        // 1. Quell-Segmente für Name 1 & Name 2 erzeugen
+        const quell1 = erzeugeQuellEbeneFuerName({
+          groessePx,
+          mittePx,
+          radiusPx,
+          text: state.name1,
+          schriftart: state.font1,
+          schriftdicke: state.dicke1,
+          wunschPt: state.groesse1,
+          farbeHex: farbeHex1,
+          basisRadialAnteil: 0.72,
+          segmentWinkel,
+          perlenDaten: state.perlenName1,
+          mischFaktor,
+          skalierung,
+        });
+
+        const quell2 = erzeugeQuellEbeneFuerName({
+          groessePx,
+          mittePx,
+          radiusPx,
+          text: state.name2,
+          schriftart: state.font2,
+          schriftdicke: state.dicke2,
+          wunschPt: state.groesse2,
+          farbeHex: farbeHex2,
+          basisRadialAnteil: 0.48,
+          segmentWinkel,
+          perlenDaten: state.perlenName2,
+          mischFaktor,
+          skalierung,
+        });
+
+        // 2. Jede Ebene über alle N Segmente spiegeln
+        const gesamt1 = spiegeleEbeneUeberSegmente(quell1, nSegmente, segmentWinkel, mittePx);
+        const gesamt2 = spiegeleEbeneUeberSegmente(quell2, nSegmente, segmentWinkel, mittePx);
+
+        // 3. Hintergrund zeichnen
+        const bgWert = aktuellerHintergrundGrauwert();
+        const bgHex = aktuellerHintergrundHex();
+        zielCtx.save();
+        zielCtx.globalCompositeOperation = "source-over";
+        zielCtx.fillStyle = bgHex;
+        zielCtx.fillRect(0, 0, groessePx, groessePx);
+
+        // 4. Farbschichten verrechnen:
+        // Bei identischer Farbe zunächst nahtlos auf einer Ebene vereinigen,
+        // damit sie sich bei Multiply/Screen nicht selbst überlagern/verdunkeln.
+        zielCtx.globalCompositeOperation = state.blendModus;
+
+        if (state.farbe1 === state.farbe2) {
+          const vereint = erzeugeOffscreenCanvas(groessePx);
+          const vctx = vereint.getContext("2d");
+          vctx.drawImage(gesamt1, 0, 0);
+          vctx.drawImage(gesamt2, 0, 0);
+          zielCtx.drawImage(vereint, 0, 0);
+        } else {
+          if (state.name1.length > 0) {
+            zielCtx.drawImage(gesamt1, 0, 0);
+          }
+          if (state.name2.length > 0) {
+            zielCtx.drawImage(gesamt2, 0, 0);
+          }
+        }
+        zielCtx.restore();
+
+        // 5. Hilfslinien & äusseren Kreisring zeichnen
+        if (hilfslinienZeichnen) {
+          const istHellerBg = bgWert >= 128;
+          const pilStartGrad = 270.0 - segmentWinkel / 2.0;
+
+          zielCtx.save();
+          zielCtx.globalCompositeOperation = "source-over";
+
+          for (let k = 0; k < nSegmente; k++) {
+            const achsenWinkelRad = ((pilStartGrad + k * segmentWinkel) * Math.PI) / 180.0;
+            const xEnde = mittePx + radiusPx * Math.cos(achsenWinkelRad);
+            const yEnde = mittePx + radiusPx * Math.sin(achsenWinkelRad);
+            const istQuellAchse = k === 0 || k === 1;
+
+            if (istHellerBg) {
+              zielCtx.strokeStyle = istQuellAchse ? "rgb(165, 172, 184)" : "rgb(220, 224, 230)";
+            } else {
+              zielCtx.strokeStyle = istQuellAchse ? "rgb(125, 132, 145)" : "rgb(65, 70, 80)";
+            }
+
+            zielCtx.lineWidth = (istQuellAchse ? 2 : 1) * skalierung;
+            zielCtx.beginPath();
+            zielCtx.moveTo(mittePx, mittePx);
+            zielCtx.lineTo(xEnde, yEnde);
+            zielCtx.stroke();
+          }
+
+          zielCtx.strokeStyle = istHellerBg ? "rgb(195, 200, 210)" : "rgb(95, 102, 114)";
+          zielCtx.lineWidth = 2 * skalierung;
+          zielCtx.beginPath();
+          zielCtx.arc(mittePx, mittePx, radiusPx, 0, Math.PI * 2);
+          zielCtx.stroke();
+
+          zielCtx.restore();
+        }
+      }
+
+      /**
+       * Passt die Canvas-Auflösung an das Retina/HiDPI-Display an und zeichnet neu.
+       */
+      function vorschauAktualisieren() {
+        const wrapper = document.getElementById("canvasWrapper");
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const cssSize = Math.max(240, Math.round(rect.width || 385));
+        const renderSize = Math.round(cssSize * dpr);
+
+        if (canvas.width !== renderSize || canvas.height !== renderSize) {
+          canvas.width = renderSize;
+          canvas.height = renderSize;
+        }
+
+        rendereKaleidoskopAufCanvas(ctx, renderSize, true);
+      }
+
+      // =========================================================================
+      // 8. SMARTPHONE-SCHÜTTELSENSOR (DeviceMotionEvent)
+      // =========================================================================
+      let letztesSchuettelnMs = 0;
+
+      function handleDeviceMotion(event) {
+        const acc = event.accelerationIncludingGravity || event.acceleration;
+        if (!acc) return;
+
+        const x = acc.x || 0;
+        const y = acc.y || 0;
+        const z = acc.z || 0;
+        const staerke = Math.sqrt(x * x + y * y + z * z);
+
+        // Schwellenwert für kräftiges Schütteln (inkl. Erdbeschleunigung ~9.81 m/s²)
+        if (staerke > 22) {
+          const jetzt = Date.now();
+          if (jetzt - letztesSchuettelnMs > 650) {
+            letztesSchuettelnMs = jetzt;
+            if (navigator.vibrate) {
+              navigator.vibrate(40);
+            }
+            bewegungAusloesen();
+          }
+        }
+      }
+
+      async function schuettelSensorUmschalten() {
+        const sensorBtnText = document.getElementById("sensorBtnText");
+        if (state.sensorAktiv) {
+          window.removeEventListener("devicemotion", handleDeviceMotion);
+          state.sensorAktiv = false;
+          sensorBtnText.textContent = "Schüttelsensor";
+          zeigeHinweis("Schüttelsensor deaktiviert.");
+          return;
+        }
+
+        if (typeof DeviceMotionEvent === "undefined") {
+          zeigeHinweis("Bewegungssensor wird auf diesem Gerät nicht unterstützt.");
+          return;
+        }
+
+        try {
+          // iOS 13+ erfordert explizite Berechtigungsabfrage
+          if (typeof DeviceMotionEvent.requestPermission === "function") {
+            const erlaubnis = await DeviceMotionEvent.requestPermission();
+            if (erlaubnis !== "granted") {
+              zeigeHinweis("Zugriff auf Bewegungssensor wurde nicht erlaubt.");
+              return;
+            }
+          }
+
+          window.addEventListener("devicemotion", handleDeviceMotion);
+          state.sensorAktiv = true;
+          sensorBtnText.textContent = "Sensor aktiv ✓";
+          zeigeHinweis("Schüttelsensor aktiv! Schüttle dein Smartphone zum Mischen.");
+        } catch (err) {
+          zeigeHinweis("Sensor konnte nicht gestartet werden.");
+        }
+      }
+
+      // =========================================================================
+      // 9. INITIALISIERUNG & EVENT-LISTENER
+      // =========================================================================
+      function init() {
+        baueAuswahlButtons();
+
+        // Fokus & Eingaben
+        name1Input.addEventListener("focus", () => aktivesFeldSetzen("name1"));
+        name2Input.addEventListener("focus", () => aktivesFeldSetzen("name2"));
+        name1Input.addEventListener("input", textGeaendert);
+        name2Input.addEventListener("input", textGeaendert);
+
+        // Regler
+        [
+          segmenteSlider,
+          durchmischungSlider,
+          groesse1Slider,
+          groesse2Slider,
+          hintergrundSlider,
+        ].forEach((slider) => {
+          slider.addEventListener("input", reglerGeaendert);
+        });
+
+        // Aktionsbuttons
+        document.getElementById("shakeBtn").addEventListener("click", bewegungAusloesen);
+        document.getElementById("resetBtn").addEventListener("click", anordnungZuruecksetzen);
+        document.getElementById("saveJpgBtn").addEventListener("click", alsJpgSpeichern);
+        document.getElementById("sensorBtn").addEventListener("click", schuettelSensorUmschalten);
+
+        hideGuidesJpgCheckbox.addEventListener("change", (e) => {
+          state.hilfslinienJpgAusblenden = e.target.checked;
+        });
+
+        // Responsive Anpassung bei Bildschirm-Drehung / Resize
+        window.addEventListener("resize", vorschauAktualisieren);
+
+        // Erste Zeichnung & erneutes Zeichnen sobald Webfonts geladen sind
+        vorschauAktualisieren();
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => {
+            vorschauAktualisieren();
+          });
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>
